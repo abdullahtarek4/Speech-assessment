@@ -57,8 +57,19 @@ if st.button("Evaluate Pronunciation", type="primary"):
             
             recognized_word = result["text"].strip().lower().replace(".", "").replace("!", "").replace("?", "")
             
+            # --- NEW: Extract Confidence Score for Pronunciation Assessment ---
+            # Whisper returns logprobs (negative numbers). We convert it to a rough percentage.
+            confidence_score = 0.0
+            if len(result["segments"]) > 0:
+                import math
+                logprob = result["segments"][0]["avg_logprob"]
+                # Convert log probability to a percentage (0 to 100%)
+                confidence_score = round(math.exp(logprob) * 100, 1)
+            # ----------------------------------------------------------------
+
             if "child will say" in recognized_word or recognized_word == "":
                 recognized_word = "[Unclear Audio]"
+                confidence_score = 0.0
                 
             # ==========================================
             # 4. EVALUATION & FEEDBACK LOGIC
@@ -69,11 +80,14 @@ if st.button("Evaluate Pronunciation", type="primary"):
             st.divider()
             st.subheader("📊 Results")
             
-            col1, col2 = st.columns(2)
+            col1, col2, col3 = st.columns(3)
             with col1:
-                st.info(f"**Expected Word:**\n\n{target_word}")
+                st.info(f"**Expected:**\n\n{target_word}")
             with col2:
-                st.warning(f"**Recognized Word:**\n\n{recognized_word.capitalize()}")
+                st.warning(f"**Recognized:**\n\n{recognized_word.capitalize()}")
+            with col3:
+                # NEW: Display the Pronunciation Assessment Quality
+                st.success(f"**Clarity Score:**\n\n{confidence_score}%")
             
             # Determine success and feedback
             is_success = False
